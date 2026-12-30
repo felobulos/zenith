@@ -1,0 +1,1 @@
+{"name": "Zenith", "short_name": "Zenith", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0d1218", "theme_color": "#0d1218", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
