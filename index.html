@@ -353,17 +353,26 @@ claude-share{flex:1 1 140px}claude-share .big{width:100%}
 </div></section>
 <section id="over" class="scr mid" hidden><div class="card"><h2>The city fell</h2><p id="overT"></p><div class="row"><button class="big" id="again">Try again</button><button class="big alt" id="overQ">Main menu</button></div></div></section>
 <section id="fail" class="scr mid" hidden><div class="card"><h2>3D could not start</h2><p style="margin:0">Close other tabs and open the page again, or use an up-to-date Safari or Chrome.</p></div></section>
-<script src="photos.js"></script>
-<script src="models.js"></script>
-<script src="world.js"></script>
-<script src="game.js"></script>
-<div id="offl" style="position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));text-align:right;font-size:13px;opacity:.75;pointer-events:none;z-index:99"></div>
+<div id="ldr" style="position:fixed;inset:0;z-index:999;background:#0d1218;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;color:#f5f2ec;text-align:center;padding:24px"><b style="font-size:44px">Zenith</b><div style="width:min(320px,70vw);height:10px;border-radius:9px;background:#ffffff22;overflow:hidden"><i id="ldb" style="display:block;height:100%;width:0;background:#ff5a2c"></i></div><span id="ldt" style="font-size:16px">Loading</span></div>
+<div id="offl" style="position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:13px;opacity:.75;pointer-events:none;z-index:99"></div>
 <script>
-// Keeps the whole game on the phone, so it opens with no internet
-(()=>{const o=document.getElementById('offl'),t=s=>{o.textContent=s};if(!('serviceWorker'in navigator))return t('This browser cannot save the game for offline play');
-const hide=()=>{if(window.zenith&&zenith.mode_()!=='menu')o.hidden=true;else{o.hidden=false}};setInterval(hide,700);
-const ask=async()=>{const k=await caches.keys(),n=k.find(x=>x==='zenith-76');return n&&!!(await (await caches.open(n)).match('done'))};
-navigator.serviceWorker.register('sw.js').then(async r=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});if(await ask())return t('Ready to play offline');t('Saving the game for offline play. Keep this open');for(let i=0;i<900;i++){await new Promise(y=>setTimeout(y,1000));if(await ask())return t('Ready to play offline')}t('Not saved yet. Open it again with internet')}).catch(()=>{t(navigator.onLine?'Could not save the game for offline play':'')})})();
+// Fetches the game in small pieces, keeps every piece on the phone, and starts it. A broken download goes on from where it stopped
+(async()=>{const L=[[["p-17249fc42792.js",3000000],["p-23f11971dc32.js",3000000],["p-d25e79c2a21d.js",2485428]],[["p-ff6d3233df14.js",3000000],["p-7866b5c44932.js",3000000],["p-e854f58cdcc8.js",3000000],["p-b0f547589b25.js",3000000],["p-4d413ea85550.js",3000000],["p-a511f12b6bf1.js",889436]],[["p-1c1c7f4d701c.js",3000000],["p-1fb82bbf3928.js",3000000],["p-b022b5974855.js",3000000],["p-aedcb8c52aff.js",3000000],["p-9300d1340ff6.js",1518270]],[["p-814e1a337315.js",1600771]]],T=39493905,$=i=>document.getElementById(i),off=s=>{$('offl').textContent=s},say=(n,s)=>{$('ldb').style.width=(n/T*100)+'%';$('ldt').textContent=s||'Loading '+Math.min(99,Math.floor(n/T*100))+'%'};
+let C=null,got=0,fresh=0;try{C=await caches.open('zenith-files')}catch{}
+const wait=t=>new Promise(y=>setTimeout(y,t));
+const part=async([f,n])=>{if(C){const r=await C.match(f);if(r){const b=await r.blob();if(b.size===n){got+=n;say(got);return b}}}
+ for(let k=0;;k++){const base=got;try{const r=await fetch(f,{cache:k?'reload':'default'});if(!r.ok)throw 0;const a=[];let m=0;if(r.body&&r.body.getReader){const d=r.body.getReader();for(;;){const x=await Promise.race([d.read(),wait(25000).then(()=>{throw 0})]);if(x.done)break;a.push(x.value);m+=x.value.length;say(base+m)}}else{const b=await r.blob();a.push(b);m=b.size}
+   if(m!==n)throw 0;const b=new Blob(a);got=base+n;fresh++;say(got);if(C)try{await C.put(f,new Response(b))}catch{C=null}return b}catch{got=base;say(got,navigator.onLine?'Slow connection. Trying again':'No internet. Waiting for it to come back');await wait(Math.min(8000,1500+k*1000))}}};
+const run=b=>new Promise((y,q)=>{const s=document.createElement('script'),u=URL.createObjectURL(new Blob(b,{type:'text/javascript;charset=utf-8'}));s.onload=()=>{URL.revokeObjectURL(u);s.remove();y()};s.onerror=q;s.src=u;document.body.append(s)});
+const F=[];for(const g of L){const o=[];for(const p of g)o.push(await part(p));F.push(o)}
+say(T,'Building the city');await wait(60);while(F.length)await run(F.shift());$('ldr').remove();
+setInterval(()=>{$('offl').hidden=!!(window.zenith&&zenith.mode_()!=='menu')},700);
+if(!C||!('serviceWorker'in navigator))return off('This browser cannot save the game for offline play');
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ const S=await caches.open('zenith-page');if(navigator.onLine)try{for(const f of['./','manifest.json','icon.png','shop.jpg'])if(f==='./'||!await S.match(f)){const r=await fetch(f,{cache:'no-cache',headers:f==='./'?{'x-page':'1'}:{}});if(r.ok){if(f==='./'){const t=await r.clone().text();if(!t.includes(L[3][0][0]))continue}await S.put(f,r)}}
+   if(!await S.match('fonts')){const u=document.querySelector('link[rel=stylesheet]').href,r=await fetch(u),s=await r.clone().text();await S.put(u,r);for(const m of s.match(/https:[^)]+/g)||[])await S.put(m,await fetch(m));await S.put('fonts',new Response('1'))}}catch{}
+ const p=await S.match('./');if(p){const t=await p.text(),keep=new Set(t.match(/p-[0-9a-f]{12}\.js/g));let all=true;for(const f of keep)if(!await C.match(f))all=false;if(all){for(const r of await C.keys())if(!keep.has(r.url.split('/').pop()))await C.delete(r);for(const k of await caches.keys())if(/^zenith-\d/.test(k))await caches.delete(k);return off('Ready to play offline')}}off('Not saved for offline yet. Open it again with internet')}catch{off('Could not save the game for offline play')}
+})();
 </script>
 </body>
 </html>
